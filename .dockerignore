@@ -1,0 +1,34 @@
+# Version control and CI
+.git/
+.github/
+
+# Local environments
+.venv/
+venv/
+node_modules/
+frontend/node_modules/
+
+# Datasets, model weights and experiment artifacts
+data/
+models/checkpoints/
+mlruns/
+mlartifacts/
+*.pt
+*.pth
+*.onnx
+
+# Notebooks, tests scratch and docs not needed at runtime
+notebooks/
+scripts/
+tests/
+backend/tests/
+
+# Local secrets
+.env
+.env.*
+
+# Tooling caches
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

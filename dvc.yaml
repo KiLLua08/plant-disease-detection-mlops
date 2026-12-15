@@ -1,0 +1,12 @@
+# DVC pipeline definition.
+#
+# Stages are added incrementally as the corresponding scripts are implemented:
+#   download   -> scripts/download_data.py    (or src/data/download.py entrypoint)
+#   preprocess -> scripts/preprocess_data.py
+#   train      -> scripts/train.py
+#   evaluate   -> scripts/evaluate.py
+#   export     -> scripts/export_onnx.py
+#
+# Until then the pipeline is intentionally empty so `dvc repro` does not
+# claim stages that do not exist yet.
+stages: {}

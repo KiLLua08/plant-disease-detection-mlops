@@ -1,0 +1,25 @@
+# Docker Compose template. Containers are not built or run yet (phase M8).
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      # Exported ONNX model is mounted read-only; it is never baked into the image.
+      - ./models/exported:/app/models/exported:ro
+    # Healthcheck will be added together with GET /health in phase M6.
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend

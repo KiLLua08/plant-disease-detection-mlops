@@ -1,0 +1,19 @@
+# Model configuration.
+# architecture: one of baseline_cnn | resnet50 | efficientnet_b0
+architecture: resnet50
+num_classes: 38
+pretrained: true
+
+# Freezing the backbone first keeps the first fine-tuning epochs cheap on 4 GB VRAM.
+freeze_backbone: true
+freeze_epochs: 3
+dropout: 0.3
+
+export:
+  format: onnx
+  opset: 17
+  dynamic_batch: true
+
+# Grad-CAM targets the last convolutional stage of each architecture.
+gradcam:
+  target_layer: layer4

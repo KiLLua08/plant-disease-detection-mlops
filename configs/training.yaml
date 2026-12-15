@@ -1,0 +1,32 @@
+# Training configuration. Defaults are tuned for 4 GB VRAM (GTX 1650 Ti).
+seed: 42
+device: cuda  # cuda | cpu
+deterministic: false
+
+epochs: 20
+batch_size: 16
+eval_batch_size: 32
+image_size: 224
+num_workers: 4
+amp: true  # mixed precision to reduce VRAM usage
+
+optimizer:
+  name: adamw
+  lr: 0.0003
+  weight_decay: 0.0001
+
+scheduler:
+  name: cosine
+  warmup_epochs: 1
+
+early_stopping:
+  monitor: val_loss
+  patience: 5
+  min_delta: 0.001
+
+checkpoint_dir: models/checkpoints
+export_dir: models/exported
+
+mlflow:
+  enabled: true
+  experiment_name: plant-disease-detection

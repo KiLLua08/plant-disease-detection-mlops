@@ -1,0 +1,7 @@
+# Project-level MLflow settings, read by src/ code and scripts.
+# (MLflow itself also accepts this file via `mlflow <command> --env-manager ...`;
+# here it is the single source of truth for our tracking defaults.)
+tracking_uri: file:./mlruns
+experiment_name: plant-disease-detection
+artifact_location: mlartifacts
+registered_model_name: plant-disease-classifier
