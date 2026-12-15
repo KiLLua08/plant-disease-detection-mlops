@@ -6,8 +6,9 @@ experiments are reproducible and can be overridden without editing code.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import yaml
 
