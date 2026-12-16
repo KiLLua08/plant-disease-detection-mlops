@@ -10,8 +10,8 @@ venv/
 .mypy_cache/
 
 # Datasets (versioned with DVC, never committed)
-data/raw/
-data/processed/
+data/raw/*`n!data/raw/*.dvc
+data/processed/*`n!data/processed/*.dvc
 *.zip
 
 # Model artifacts (large binaries, DVC-tracked when needed)
