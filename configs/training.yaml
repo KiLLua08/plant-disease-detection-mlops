@@ -1,14 +1,14 @@
 # Training configuration. Defaults are tuned for 4 GB VRAM (GTX 1650 Ti).
 seed: 42
-device: cuda  # cuda | cpu
+device: auto  # auto | cuda | cpu (falls back to CPU when CUDA is missing)
 deterministic: false
 
 epochs: 20
 batch_size: 16
 eval_batch_size: 32
 image_size: 224
-num_workers: 4
-amp: true  # mixed precision to reduce VRAM usage
+num_workers: 2  # training loader only; val/test run in-process to save RAM
+amp: true  # mixed precision, enabled only when CUDA is available
 
 optimizer:
   name: adamw
@@ -20,7 +20,7 @@ scheduler:
   warmup_epochs: 1
 
 early_stopping:
-  monitor: val_loss
+  monitor: val_loss  # val_loss | val_accuracy
   patience: 5
   min_delta: 0.001
 

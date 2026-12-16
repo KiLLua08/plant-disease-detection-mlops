@@ -2,17 +2,19 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  lint-and-test:
+  python:
+    name: Lint and test (CPU)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -20,24 +22,63 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
 
-      - name: Install dependencies
+      - name: Install CPU PyTorch
+        # CI has no GPU and does not need one; the CUDA wheel is ~2 GB larger.
+        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install project dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Install project (validates packaging metadata)
-        run: pip install --no-deps -e .
+      - name: Lint (Ruff)
+        run: |
+          ruff check .
+          ruff format --check .
 
-      - name: Lint
-        run: ruff check .
+      - name: Validate YAML configs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
 
-      - name: Test
-        run: pytest
+          files = [
+              *Path("configs").glob("*.yaml"),
+              Path("dvc.yaml"),
+              Path("docker-compose.yml"),
+              Path("mlflow.yaml"),
+              Path(".github/workflows/ci.yml"),
+          ]
+          for path in files:
+              with path.open(encoding="utf-8") as handle:
+                  yaml.safe_load(handle)
+              print(f"ok: {path}")
+          PY
 
-      # When model code lands (phases M2-M3), add a step installing the CPU
-      # build of PyTorch before running the tests:
-      #   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-      #
-      # Docker build validation is deferred to phase M8.
+      - name: Validate imports
+        run: |
+          python -c "import src.data.dataset, src.models.factory, src.training.train, src.export.onnx_export"
+          python -c "from backend.app.main import create_app; create_app()"
+
+      - name: Run tests
+        run: pytest -q
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run build

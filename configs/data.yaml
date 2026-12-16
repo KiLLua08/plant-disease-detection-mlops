@@ -3,7 +3,7 @@ dataset:
   name: PlantVillage
   num_classes: 38
   expected_num_images: 54305
-  raw_dir: data/raw
+  raw_dir: data/raw/PlantVillage
   processed_dir: data/processed
   image_size: 224
   channels: 3

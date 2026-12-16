@@ -1,25 +1,68 @@
-# Docker Compose template. Containers are not built or run yet (phase M8).
+# Local academic demo stack.
+#
+#   docker compose up --build
+#
+# Model artifacts are mounted read-only from the host, so train + export on the
+# host first (see README). Without artifacts the API still starts and reports a
+# degraded /health, but /predict returns 503 - by design.
 services:
   backend:
     build:
       context: .
       dockerfile: docker/backend.Dockerfile
-    env_file:
-      - .env
+    image: plant-disease-backend:latest
+    container_name: plant-disease-backend
     ports:
       - "8000:8000"
+    environment:
+      ONNX_MODEL_PATH: /app/models/exported/resnet50.onnx
+      CHECKPOINT_PATH: /app/models/checkpoints/resnet50_best.pt
+      CLASS_NAMES_PATH: /app/models/exported/class_names.json
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173
+      GRADCAM_ENABLED: "true"
+      MAX_UPLOAD_MB: "10"
     volumes:
-      # Exported ONNX model is mounted read-only; it is never baked into the image.
       - ./models/exported:/app/models/exported:ro
-    # Healthcheck will be added together with GET /health in phase M6.
+      - ./models/checkpoints:/app/models/checkpoints:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
 
   frontend:
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile
-    environment:
-      VITE_API_URL: http://localhost:8000
+      args:
+        # The browser talks to the host-published backend port.
+        VITE_API_URL: http://localhost:8000
+    image: plant-disease-frontend:latest
+    container_name: plant-disease-frontend
     ports:
-      - "5173:5173"
+      - "3000:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Optional: local MLflow UI over the runs directory produced on the host.
+  # Start with: docker compose --profile tracking up mlflow
+  mlflow:
+    image: python:3.12-slim
+    container_name: plant-disease-mlflow
+    profiles: ["tracking"]
+    working_dir: /mlflow
+    command: >
+      sh -c "pip install --no-cache-dir 'mlflow>=2.14' &&
+             mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri file:///mlflow/mlruns"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlflow/mlruns

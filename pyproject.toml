@@ -45,6 +45,12 @@ src = ["src", "backend", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+# Line length is enforced by `ruff format`; long URLs and message strings are fine.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# FastAPI injects parameters through File(...)/Form(...) defaults by design.
+"backend/app/api/routes.py" = ["B008"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"

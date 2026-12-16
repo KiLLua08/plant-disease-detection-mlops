@@ -1,88 +1,34 @@
-# ============================================================
 # Python
-# ============================================================
 __pycache__/
 *.py[cod]
-*$py.class
 *.egg-info/
-build/
-dist/
-.eggs/
-
-# Virtual environments
 .venv/
 venv/
-env/
-
-# Tooling caches
+.env
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-.ipynb_checkpoints/
 
-# ============================================================
-# Secrets / environment
-# ============================================================
-.env
-.env.*
-!.env.example
-
-# ============================================================
-# Data (never commit datasets)
-# ============================================================
-/data/raw/*
-!/data/raw/.gitkeep
-/data/processed/*
-!/data/processed/.gitkeep
+# Datasets (versioned with DVC, never committed)
+data/raw/
+data/processed/
 *.zip
-*.tar.gz
 
-# ============================================================
-# Models and exported artifacts (never commit weights)
-# ============================================================
-/models/checkpoints/*
-!/models/checkpoints/.gitkeep
-/models/exported/*
-!/models/exported/.gitkeep
-*.pt
-*.pth
-*.ckpt
-*.onnx
-*.onnx.data
-*.safetensors
+# Model artifacts (large binaries, DVC-tracked when needed)
+models/checkpoints/*.pt
+models/exported/*.onnx
+models/exported/*.json
+models/evaluation/
 
-# ============================================================
-# DVC (internals are local; .dvc/config and dvc.lock are tracked)
-# ============================================================
-.dvc/cache/
-.dvc/tmp/
-.dvc/plots/
-
-# ============================================================
-# MLflow
-# ============================================================
+# MLflow / DVC runtime state
 mlruns/
 mlartifacts/
-mlflow.db
+.dvc/tmp/
+.dvc/cache/
+.dvc/config.local
 
-# ============================================================
-# Node / React / Vite
-# ============================================================
-node_modules/
+# Frontend
+frontend/node_modules/
 frontend/dist/
-frontend/dist-ssr/
-frontend/.vite/
-*.local
-npm-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# ============================================================
-# Editors / OS
-# ============================================================
-.vscode/*
-!.vscode/extensions.json
-.idea/
-.DS_Store
-Thumbs.db
-desktop.ini
+frontend/.env.local
+*.log

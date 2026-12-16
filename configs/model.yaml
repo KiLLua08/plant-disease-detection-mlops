@@ -1,5 +1,5 @@
 # Model configuration.
-# architecture: one of baseline_cnn | resnet50 | efficientnet_b0
+# architecture: one of baseline_cnn | resnet50
 architecture: resnet50
 num_classes: 38
 pretrained: true

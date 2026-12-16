@@ -1,12 +1,71 @@
-# DVC pipeline definition.
+# Reproducible pipeline: preprocess -> train -> evaluate -> export.
 #
-# Stages are added incrementally as the corresponding scripts are implemented:
-#   download   -> scripts/download_data.py    (or src/data/download.py entrypoint)
-#   preprocess -> scripts/preprocess_data.py
-#   train      -> scripts/train.py
-#   evaluate   -> scripts/evaluate.py
-#   export     -> scripts/export_onnx.py
+#   dvc init            # once, after cloning
+#   dvc repro           # run every stage whose dependencies changed
 #
-# Until then the pipeline is intentionally empty so `dvc repro` does not
-# claim stages that do not exist yet.
-stages: {}
+# The raw dataset itself is tracked with `dvc add data/raw/PlantVillage`.
+# No remote is configured by default; see README "DVC usage".
+stages:
+  preprocess:
+    desc: Validate images and build the stratified split manifest
+    cmd: python -m scripts.preprocess_data
+    deps:
+      - configs/data.yaml
+      - src/data/preprocessing.py
+      - scripts/preprocess_data.py
+      - data/raw/PlantVillage
+    outs:
+      - data/processed/splits.json
+      - data/processed/class_names.json
+
+  train:
+    desc: Fine-tune ResNet50 on the training split and select on validation loss
+    cmd: python -m scripts.train --arch resnet50
+    deps:
+      - configs/model.yaml
+      - configs/training.yaml
+      - src/training/train.py
+      - src/models
+      - src/data/dataset.py
+      - data/processed/splits.json
+    params:
+      - configs/training.yaml:
+          - seed
+          - epochs
+          - batch_size
+          - optimizer.lr
+    outs:
+      - models/checkpoints/resnet50_best.pt
+    metrics:
+      - models/checkpoints/resnet50_history.json:
+          cache: false
+
+  evaluate:
+    desc: Test-split metrics, confusion matrix and per-class report
+    cmd: python -m scripts.evaluate --checkpoint models/checkpoints/resnet50_best.pt
+    deps:
+      - models/checkpoints/resnet50_best.pt
+      - data/processed/splits.json
+      - src/training/evaluate.py
+    metrics:
+      - models/evaluation/resnet50/results.json:
+          cache: false
+    plots:
+      - models/evaluation/resnet50/confusion_matrix.png:
+          cache: false
+      - models/evaluation/resnet50/training_history.png:
+          cache: false
+
+  export:
+    desc: Export the best checkpoint to ONNX and validate ONNX Runtime parity
+    cmd: python -m scripts.export_onnx
+    deps:
+      - models/checkpoints/resnet50_best.pt
+      - configs/model.yaml
+      - src/export/onnx_export.py
+    outs:
+      - models/exported/resnet50.onnx
+      - models/exported/class_names.json
+    metrics:
+      - models/exported/export_report.json:
+          cache: false

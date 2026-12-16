@@ -6,11 +6,11 @@ This directory holds the PlantVillage dataset. **No data is committed to Git.**
 
 ```
 data/
-├── raw/        # Original archive and extracted PlantVillage images
-└── processed/  # Model-ready images and split manifests
+├── raw/        # extracted PlantVillage class folders (git-ignored)
+└── processed/  # splits.json + class_names.json (git-ignored)
 ```
 
-Expected raw layout (as distributed by PlantVillage):
+Expected raw layout:
 
 ```
 data/raw/PlantVillage/
@@ -18,12 +18,21 @@ data/raw/PlantVillage/
     └── *.JPG              # ~54,305 images in total
 ```
 
-## Conventions
+An extra nesting level (`data/raw/PlantVillage/PlantVillage/`,
+`.../plantvillage dataset/color/`) is detected automatically.
 
-- `raw/` is immutable once downloaded; all transforms are written to `processed/`.
-- Dataset versioning is handled with DVC (`dvc add data/raw`), not Git.
-- Splits (train/val/test) are generated from the seed and fractions in
-  `configs/data.yaml` and stored as manifests under `data/processed/`.
+## Commands
 
-Populate this directory with `python -m src.data.download` once phase M1 is
-implemented. Do not download the dataset during project setup.
+```powershell
+# inspect: class counts, corrupted images, optional duplicate check
+python -m src.data.inspect_dataset --check-duplicates
+
+# build the stratified 70/15/15 split manifest
+python -m scripts.preprocess_data
+```
+
+- `raw/` is immutable once downloaded; all derived files go to `processed/`.
+- Splits come from `configs/data.yaml` (seed 42) and are written as relative
+  paths in `data/processed/splits.json`.
+- Dataset versioning is handled with DVC (`dvc add data/raw/PlantVillage`), not
+  Git. See the root README for remote setup.

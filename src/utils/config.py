@@ -46,16 +46,20 @@ def load_yaml(path: str | Path) -> dict[str, Any]:
     return data
 
 
-def load_config(name: str) -> dict[str, Any]:
-    """Load ``configs/<name>.yaml``.
+def load_config(name: str, overrides: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """Load ``configs/<name>.yaml`` and optionally merge overrides into it.
 
     Args:
         name: Config stem, e.g. ``"data"``, ``"model"`` or ``"training"``.
+        overrides: Optional nested dictionary merged over the file contents.
 
     Returns:
-        The parsed configuration dictionary.
+        The parsed (and merged) configuration dictionary.
     """
-    return load_yaml(CONFIG_DIR / f"{name}.yaml")
+    config = load_yaml(CONFIG_DIR / f"{name}.yaml")
+    if overrides:
+        config = deep_merge(config, overrides)
+    return config
 
 
 def deep_merge(base: Mapping[str, Any], overrides: Mapping[str, Any]) -> dict[str, Any]:
@@ -72,3 +76,9 @@ def deep_merge(base: Mapping[str, Any], overrides: Mapping[str, Any]) -> dict[st
         else:
             merged[key] = value
     return merged
+
+
+def resolve_path(path: str | Path) -> Path:
+    """Resolve a project-relative path (as written in YAML) to an absolute path."""
+    candidate = Path(path)
+    return candidate if candidate.is_absolute() else PROJECT_ROOT / candidate
