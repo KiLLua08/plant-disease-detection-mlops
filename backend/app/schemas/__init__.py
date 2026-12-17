@@ -73,6 +73,22 @@ class ClassesResponse(BaseModel):
     class_names: list[str]
 
 
+class MetadataResponse(BaseModel):
+    """Response of ``GET /model/metadata`` (Guide §5.1)."""
+
+    name: str = Field(..., description="Human-readable model name")
+    architecture: str = Field(..., examples=["resnet50"])
+    backend: str = Field(..., examples=["onnx", "torch"])
+    num_classes: int = Field(..., ge=1)
+    image_size: int = Field(..., ge=1)
+    device: str = Field(..., examples=["cpu", "cuda"])
+    class_names: list[str]
+    validation_metrics: dict = Field(
+        default_factory=dict,
+        description="Test-set metrics loaded from the training summary JSON",
+    )
+
+
 class ErrorResponse(BaseModel):
     """Uniform error body returned by the API."""
 

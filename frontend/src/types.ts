@@ -45,6 +45,17 @@ export interface HealthResponse {
   message: string | null;
 }
 
+export interface MetadataResponse {
+  name: string;
+  architecture: string;
+  backend: string;
+  num_classes: number;
+  image_size: number;
+  device: string;
+  class_names: string[];
+  validation_metrics: Record<string, number>;
+}
+
 export interface ClassesResponse {
   num_classes: number;
   class_names: string[];

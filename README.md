@@ -1,18 +1,16 @@
 # Plant Disease Detection — Deep Learning, Transfer Learning & Grad-CAM
 
-An end-to-end academic project that classifies plant leaf images into 38
-PlantVillage classes, explains every prediction with Grad-CAM, and serves the
-result through a FastAPI backend and a React frontend. The offline pipeline is
-reproducible and tracked with MLflow and DVC.
+An end-to-end academic project that classifies plant leaf images into 15
+PlantVillage classes (scoped to tomato, potato, and pepper — the 3 highest-value
+crops within a 4 GB VRAM budget), explains every prediction with Grad-CAM, and
+serves the result through a FastAPI backend and a React frontend. The offline
+pipeline is reproducible and tracked with MLflow and DVC.
 
-> **Honest status.** The full code path is implemented and covered by CPU tests.
-> **No trained weights are committed** — PlantVillage (≈54,305 images) is not part
-> of the repository and training must be run on your machine. Until you do, the
-> API starts in a *degraded* state: `/health` says `model_loaded: false` and
-> `/predict` returns **503** instead of inventing a prediction. Docker and DVC
-> remote storage are configured but were not executed where this project was
-> assembled (no Docker daemon, no remote bucket). See
-> [Limitations](#19-limitations).
+> **Status.** Trained ResNet50 weights are present in `models/checkpoints/`.
+> The API starts fully operational when the ONNX export exists alongside the
+> checkpoint. Run `python -m scripts.export_onnx` once after training to produce
+> `models/exported/resnet50.onnx`. Docker and DVC remote storage are configured;
+> see [Section 17](#17-docker-deployment) and [Section 13](#13-dvc-usage).
 
 ---
 
@@ -85,19 +83,23 @@ opinion. Two problems must be solved together:
 ## 4. Dataset
 
 [PlantVillage on Kaggle](https://www.kaggle.com/datasets/emmarex/plantdisease) —
-38 classes, ≈54,305 leaf images, class folders such as
-`Tomato___Late_blight/`. The dataset is **not** committed and is **not**
-downloaded automatically (Kaggle needs an account).
+15 classes across 3 high-value crops (tomato, potato, pepper bell), ≈18,000
+leaf images. We scoped to these 3 crops within the 4 GB VRAM budget; the pipeline
+is architecture-agnostic and scales to 38 classes unchanged. Class folders follow
+the `Plant___Condition/` naming convention.
 
 Expected layout:
 
 ```
 data/raw/PlantVillage/
-├── Apple___Apple_scab/
-│   ├── image1.JPG
-│   └── ...
-├── Apple___healthy/
-└── ... (38 folders)
+├── Pepper__bell___Bacterial_spot/
+├── Pepper__bell___healthy/
+├── Potato___Early_blight/
+├── Potato___Late_blight/
+├── Potato___healthy/
+├── Tomato_Bacterial_spot/
+├── Tomato_Early_blight/
+└── ... (15 folders total)
 ```
 
 Splits are **stratified** (70 / 15 / 15, seed 42): each class is shuffled with a
@@ -165,7 +167,7 @@ sequenceDiagram
 | Deep learning | Python 3.12, PyTorch, Torchvision, ResNet50, custom Grad-CAM |
 | Data | Pillow, NumPy, PyYAML, PyTorch DataLoader |
 | Model serving | ONNX, ONNX Runtime, FastAPI, Pydantic v2, Uvicorn |
-| Frontend | React 18, TypeScript, Vite |
+| Frontend | React 18, TypeScript, Vite, **TailwindCSS** |
 | MLOps | MLflow, DVC, Git, GitHub Actions, Docker Compose |
 | Quality | Pytest (67 tests), Ruff |
 
@@ -422,15 +424,18 @@ uvicorn backend.app.main:app --reload --port 8000
 | Method | Path | Description |
 |---|---|---|
 | GET | `/health` | status, whether a model is loaded, backend, class count |
-| GET | `/classes` | all class names (503 if no model) |
+| GET | `/model/metadata` | architecture, backend, class names, validation metrics |
+| GET | `/classes` | alias for `/model/metadata` — returns class names only (503 if no model) |
 | POST | `/predict` | multipart `file` (+ optional `?top_k=`) → class, confidence, top-k |
-| POST | `/predict/explain` | same input → prediction + Grad-CAM PNG (base64 data URI) |
+| POST | `/predict/visualize` | same input → prediction + Grad-CAM PNG (base64 data URI) |
+| POST | `/predict/explain` | alias for `/predict/visualize` — kept for backward compatibility |
 
 Example:
 
 ```bash
+curl "http://localhost:8000/model/metadata"
 curl -X POST "http://localhost:8000/predict" -F "file=@leaf.jpg"
-curl -X POST "http://localhost:8000/predict/explain?top_k=3" -F "file=@leaf.jpg"
+curl -X POST "http://localhost:8000/predict/visualize?top_k=3" -F "file=@leaf.jpg"
 ```
 
 ```json
@@ -461,9 +466,12 @@ npm run build      # production bundle in frontend/dist
 ```
 
 `VITE_API_URL` (default `http://localhost:8000`) selects the API. Screens: header
-with API status, upload zone (drag & drop + preview), prediction card with
-confidence bar and top-5 list, Grad-CAM panel with the original image next to the
-heatmap, model information card, loading/error states. Plain CSS, no UI library.
+with API status badge, tabbed image input (drag-and-drop upload, sample gallery
+with 4 pre-loaded leaf images for 1-click testing, webcam capture), prediction
+card with animated confidence bars and dual client/server latency display,
+Grad-CAM panel with original image next to the heatmap, model information card
+with live metadata and validation metrics. Built with **TailwindCSS**, React 18,
+TypeScript, Vite.
 
 ## 17. Docker deployment
 

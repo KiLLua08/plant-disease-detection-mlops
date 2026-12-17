@@ -234,6 +234,30 @@ class PredictionService:
             probabilities=probabilities,
         )
 
+    def get_validation_metrics(self) -> dict:
+        """Load test metrics from the training summary JSON for the current architecture.
+
+        Looks for ``models/checkpoints/{architecture}_training_summary.json`` and
+        returns the ``test_metrics`` dict.  Returns ``{}`` when the file is absent
+        or malformed so the endpoint never fails because of a missing artefact.
+        """
+        from src.utils.config import PROJECT_ROOT
+
+        summary_path = (
+            PROJECT_ROOT / "models" / "checkpoints" / f"{self.architecture}_training_summary.json"
+        )
+        try:
+            with summary_path.open("r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            metrics = data.get("test_metrics", {})
+            return {k: v for k, v in metrics.items() if isinstance(v, (int, float))}
+        except FileNotFoundError:
+            logger.debug("Training summary not found at %s", summary_path)
+            return {}
+        except Exception as exc:
+            logger.warning("Could not load training summary at %s: %s", summary_path, exc)
+            return {}
+
     def torch_model(self):
         """Return ``(model, device)`` for Grad-CAM, loading the checkpoint lazily.
 

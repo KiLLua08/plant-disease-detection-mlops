@@ -15,6 +15,7 @@ from backend.app.schemas import (
     ErrorResponse,
     ExplainResponse,
     HealthResponse,
+    MetadataResponse,
     ModelInfo,
     PredictionResponse,
     PredictionSummary,
@@ -94,9 +95,30 @@ def health(request: Request) -> HealthResponse:
     )
 
 
+@router.get("/model/metadata", response_model=MetadataResponse, tags=["model"])
+def model_metadata(request: Request) -> MetadataResponse:
+    """Return full model metadata including class names and validation metrics (Guide §5.1)."""
+    service = _prediction_service(request)
+    if not service.model_loaded:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Model is not loaded. Train and export a model first.",
+        )
+    return MetadataResponse(
+        name=f"{service.architecture} ({service.backend})",
+        architecture=service.architecture,
+        backend=service.backend or "unknown",
+        num_classes=service.num_classes,
+        image_size=service.image_size,
+        device=service.device,
+        class_names=service.class_names,
+        validation_metrics=service.get_validation_metrics(),
+    )
+
+
 @router.get("/classes", response_model=ClassesResponse, tags=["model"])
 def classes(request: Request) -> ClassesResponse:
-    """Return every class name the model can predict."""
+    """Return every class name the model can predict (backward-compat alias for /model/metadata)."""
     service = _prediction_service(request)
     if not service.model_loaded:
         raise HTTPException(
@@ -153,16 +175,17 @@ async def predict(
 
 
 @router.post(
-    "/predict/explain",
+    "/predict/visualize",
     response_model=ExplainResponse,
     responses={400: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
     tags=["prediction"],
 )
 @router.post(
-    "/predict/visualize",
+    "/predict/explain",
     response_model=ExplainResponse,
     responses={400: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
     tags=["prediction"],
+    include_in_schema=False,  # alias kept for back-compat; primary is /predict/visualize
 )
 async def predict_explain(
     request: Request,

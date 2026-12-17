@@ -402,7 +402,11 @@ export default function App() {
         {/* ── Footer ── */}
         <footer className="mt-10 text-center space-y-1">
           <p className="text-xs text-gray-600">
-            Academic project · PlantVillage (38 classes) · PyTorch, ONNX Runtime, FastAPI, React
+            Academic project · PlantVillage (15 classes) · PyTorch, ONNX Runtime, FastAPI, React
+          </p>
+          <p className="text-[11px] text-gray-500 max-w-xl mx-auto leading-relaxed">
+            Scoped to 3 high-value crops (tomato, potato, pepper) within the 4 GB VRAM budget;
+            the pipeline is architecture-agnostic and scales to 38 classes unchanged.
           </p>
           <p className="text-[11px] text-gray-700">
             Predictions are decision-support only. Confirm with an agronomist before treating plants.

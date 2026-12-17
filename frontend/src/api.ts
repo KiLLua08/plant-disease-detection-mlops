@@ -2,6 +2,7 @@ import type {
   ClassesResponse,
   ExplainResponse,
   HealthResponse,
+  MetadataResponse,
   PredictionResponse,
 } from "./types";
 
@@ -41,6 +42,11 @@ export async function getHealth(): Promise<HealthResponse> {
   return handle<HealthResponse>(await fetch(`${API_URL}/health`));
 }
 
+export async function getMetadata(): Promise<MetadataResponse> {
+  return handle<MetadataResponse>(await fetch(`${API_URL}/model/metadata`));
+}
+
+/** @deprecated Use getMetadata() — kept for any legacy callers. */
 export async function getClasses(): Promise<ClassesResponse> {
   return handle<ClassesResponse>(await fetch(`${API_URL}/classes`));
 }
@@ -60,7 +66,7 @@ export async function predictWithExplanation(
   const form = new FormData();
   form.append("file", file);
   return handle<ExplainResponse>(
-    await fetch(`${API_URL}/predict/explain?top_k=${topK}`, {
+    await fetch(`${API_URL}/predict/visualize?top_k=${topK}`, {
       method: "POST",
       body: form,
     }),
