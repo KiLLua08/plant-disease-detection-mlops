@@ -22,14 +22,10 @@ export class ApiError extends Error {
 async function readError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { detail?: unknown };
-    if (typeof body.detail === "string") {
-      return body.detail;
-    }
-    if (body.detail) {
-      return JSON.stringify(body.detail);
-    }
+    if (typeof body.detail === "string") return body.detail;
+    if (body.detail) return JSON.stringify(body.detail);
   } catch {
-    // fall through to the status text
+    // fall through to status text
   }
   return response.statusText || `Request failed with status ${response.status}`;
 }
@@ -69,4 +65,12 @@ export async function predictWithExplanation(
       body: form,
     }),
   );
+}
+
+/** Fetch a sample image URL and convert it to a File object */
+export async function urlToFile(url: string, filename: string): Promise<File> {
+  const response = await fetch(url);
+  const blob = await response.blob();
+  const ext = blob.type.split("/")[1] ?? "jpg";
+  return new File([blob], `${filename}.${ext}`, { type: blob.type });
 }

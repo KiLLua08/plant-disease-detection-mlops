@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/gradcampanel.tsx","./src/components/modelinfocard.tsx","./src/components/resultcard.tsx","./src/components/samplegallery.tsx","./src/components/uploadzone.tsx","./src/components/webcamcapture.tsx","./vite.config.ts"],"version":"5.6.3"}

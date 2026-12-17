@@ -49,3 +49,10 @@ export interface ClassesResponse {
   num_classes: number;
   class_names: string[];
 }
+
+export interface SampleImage {
+  id: string;
+  label: string;
+  url: string;
+  hint: string;
+}
