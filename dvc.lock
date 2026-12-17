@@ -1,0 +1,131 @@
+schema: '2.0'
+stages:
+  preprocess:
+    cmd: python -m scripts.preprocess_data
+    deps:
+    - path: configs/data.yaml
+      hash: md5
+      md5: b5f7ce2dedc5afd52fbeb4d506a83904
+      size: 450
+    - path: data/raw/PlantVillage
+      hash: md5
+      md5: 6873879105ba32a4686ee833586cbe4d.dir
+      size: 684461446
+      nfiles: 41278
+    - path: scripts/preprocess_data.py
+      hash: md5
+      md5: 4ab7e7d5d0f8f643f01f1a56536dcac1
+      size: 1027
+    - path: src/data/preprocessing.py
+      hash: md5
+      md5: 81549247574ac242849751e617c46577
+      size: 11783
+    outs:
+    - path: data/processed/class_names.json
+      hash: md5
+      md5: c939bd41df49abb12f4836165aa1ceeb
+      size: 455
+    - path: data/processed/splits.json
+      hash: md5
+      md5: 0949dd717e9aab379f3a20604c289850
+      size: 2787615
+  train:
+    cmd: python -m scripts.train --arch resnet50
+    deps:
+    - path: configs/model.yaml
+      hash: md5
+      md5: d79caee6bff38016474f1dad4050b02e
+      size: 444
+    - path: configs/training.yaml
+      hash: md5
+      md5: 8dd94fdd74fd87bd8bd98b4cb54bdc1c
+      size: 753
+    - path: data/processed/splits.json
+      hash: md5
+      md5: 0949dd717e9aab379f3a20604c289850
+      size: 2787615
+    - path: src/data/dataset.py
+      hash: md5
+      md5: e83546a3885e2d8eeb65cff3dfe5942a
+      size: 6398
+    - path: src/models
+      hash: md5
+      md5: c47528c708fe9282045fabc041e5ab4d.dir
+      size: 12779
+      nfiles: 5
+    - path: src/training/train.py
+      hash: md5
+      md5: 535607e75a6c9022b8694d77eebd5134
+      size: 19616
+    params:
+      configs/training.yaml:
+        batch_size: 16
+        epochs: 20
+        optimizer.lr: 0.0003
+        seed: 42
+    outs:
+    - path: models/checkpoints/resnet50_best.pt
+      hash: md5
+      md5: 59560ce8b72c19c3b2411d6954e3e471
+      size: 94478346
+    - path: models/checkpoints/resnet50_history.json
+      hash: md5
+      md5: 45ec66024b025ef00527324ecd4f4ab3
+      size: 3157
+  evaluate:
+    cmd: python -m scripts.evaluate --checkpoint 
+      models/checkpoints/resnet50_best.pt
+    deps:
+    - path: data/processed/splits.json
+      hash: md5
+      md5: 0949dd717e9aab379f3a20604c289850
+      size: 2787615
+    - path: models/checkpoints/resnet50_best.pt
+      hash: md5
+      md5: 59560ce8b72c19c3b2411d6954e3e471
+      size: 94478346
+    - path: src/training/evaluate.py
+      hash: md5
+      md5: 4096409e01a9717713ef4c05d2c30921
+      size: 9446
+    outs:
+    - path: models/evaluation/resnet50/confusion_matrix.png
+      hash: md5
+      md5: 368a2e53fce9a6f49495b995adcdea9f
+      size: 941
+    - path: models/evaluation/resnet50/results.json
+      hash: md5
+      md5: 6b5eaca48eda288ce8858d86c14aa333
+      size: 5509
+    - path: models/evaluation/resnet50/training_history.png
+      hash: md5
+      md5: 1d364333c4051b259f497dfcc7280894
+      size: 6164
+  export:
+    cmd: python -m scripts.export_onnx
+    deps:
+    - path: configs/model.yaml
+      hash: md5
+      md5: d79caee6bff38016474f1dad4050b02e
+      size: 444
+    - path: models/checkpoints/resnet50_best.pt
+      hash: md5
+      md5: 59560ce8b72c19c3b2411d6954e3e471
+      size: 94478346
+    - path: src/export/onnx_export.py
+      hash: md5
+      md5: 3466b363c5bd8ee7c9cdb1ed36fb44bc
+      size: 6282
+    outs:
+    - path: models/exported/class_names.json
+      hash: md5
+      md5: c939bd41df49abb12f4836165aa1ceeb
+      size: 455
+    - path: models/exported/export_report.json
+      hash: md5
+      md5: 31d97ea1bc6fb286afa507e5cc6faccc
+      size: 450
+    - path: models/exported/resnet50.onnx
+      hash: md5
+      md5: c401c81d000a80cecefb26203bdd6d63
+      size: 94073328
