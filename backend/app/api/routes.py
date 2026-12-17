@@ -158,6 +158,12 @@ async def predict(
     responses={400: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
     tags=["prediction"],
 )
+@router.post(
+    "/predict/visualize",
+    response_model=ExplainResponse,
+    responses={400: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+    tags=["prediction"],
+)
 async def predict_explain(
     request: Request,
     file: UploadFile = File(..., description="Leaf image (JPEG/PNG/WEBP/BMP)"),
